@@ -1,0 +1,6 @@
+[
+  { "name": "1-descent.jpg", "query": "?shot=play" },
+  { "name": "2-title.jpg", "query": "?shot=title" },
+  { "name": "3-map.jpg", "query": "?shot=map" },
+  { "name": "4-cleared.jpg", "query": "?shot=cleared" }
+]

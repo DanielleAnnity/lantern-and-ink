@@ -1,0 +1,110 @@
+// The eight depths of a run. Each one is larger and darker than the last and adds one new rule, so
+// the maze gets harder for a reason you can name: oil that runs low, gates that need keys, walls
+// a pick can break, pools that fold the maze, darkness that needs an echo, and finally the Blot,
+// which hunts you and smudges the map you have drawn.
+
+export const DEPTHS = Object.freeze([
+  {
+    name: 'Threshold',
+    cols: 8, rows: 6,
+    twist: 'Walk toward the teal beacon. Your map inks itself as you go.',
+    rule: 'map',
+    light: { max: 7.5, min: 4.5 },
+    oilPerStep: 0.25,
+    style: 0.85, braid: 0.0, rooms: 0,
+    keys: 0, cracks: 0, pools: 0, flasks: 1,
+    tools: { pick: 0, flare: 1, echo: 2 },
+    blot: false,
+  },
+  {
+    name: 'Oil Cellars',
+    cols: 10, rows: 7,
+    twist: 'Every step burns oil. Flasks hide in dead ends: is the detour worth it?',
+    rule: 'oil',
+    light: { max: 6.5, min: 2.6 },
+    oilPerStep: 0.55,
+    style: 0.75, braid: 0.05, rooms: 0,
+    keys: 0, cracks: 0, pools: 0, flasks: 3,
+    tools: { pick: 0, flare: 1, echo: 2 },
+    blot: false,
+  },
+  {
+    name: 'Brass Wing',
+    cols: 12, rows: 8,
+    twist: 'A brass gate bars the way. Find its key somewhere behind you.',
+    rule: 'keys',
+    light: { max: 6.2, min: 2.6 },
+    oilPerStep: 0.5,
+    style: 0.7, braid: 0.08, rooms: 1,
+    keys: 1, cracks: 0, pools: 0, flasks: 3,
+    tools: { pick: 0, flare: 1, echo: 2 },
+    blot: false,
+  },
+  {
+    name: 'Cracked Vaults',
+    cols: 13, rows: 9,
+    twist: 'Cracked stone gives way to your pick. Two swings: choose your shortcuts.',
+    rule: 'pick',
+    light: { max: 6.0, min: 2.4 },
+    oilPerStep: 0.5,
+    style: 0.8, braid: 0.06, rooms: 1,
+    keys: 1, cracks: 5, pools: 0, flasks: 3,
+    tools: { pick: 2, flare: 1, echo: 2 },
+    blot: false,
+  },
+  {
+    name: 'Mirror Pools',
+    cols: 15, rows: 10,
+    twist: 'Violet pools fold the maze: step in and surface at the twin pool.',
+    rule: 'pools',
+    light: { max: 5.8, min: 2.4 },
+    oilPerStep: 0.48,
+    style: 0.6, braid: 0.12, rooms: 2,
+    keys: 1, cracks: 3, pools: 2, flasks: 4,
+    tools: { pick: 2, flare: 1, echo: 3 },
+    blot: false,
+  },
+  {
+    name: 'Echo Halls',
+    cols: 16, rows: 11,
+    twist: 'The dark presses in. Echo (E) sketches the halls around you onto the map.',
+    rule: 'echo',
+    light: { max: 4.6, min: 2.0 },
+    oilPerStep: 0.45,
+    style: 0.65, braid: 0.12, rooms: 2,
+    keys: 2, cracks: 3, pools: 1, flasks: 4,
+    tools: { pick: 2, flare: 1, echo: 4 },
+    blot: false,
+  },
+  {
+    name: "The Blot's Den",
+    cols: 17, rows: 12,
+    twist: 'The Blot wakes. It hunts by sound and smudges your map. A flare drives it off.',
+    rule: 'blot',
+    light: { max: 5.4, min: 2.2 },
+    oilPerStep: 0.42,
+    style: 0.55, braid: 0.18, rooms: 2,
+    keys: 1, cracks: 3, pools: 1, flasks: 4,
+    tools: { pick: 2, flare: 2, echo: 3 },
+    blot: true,
+  },
+  {
+    name: 'Heart of Ink',
+    cols: 19, rows: 13,
+    twist: 'Everything at once. Keys, cracks, pools and the Blot. Find the last beacon.',
+    rule: 'heart',
+    light: { max: 5.2, min: 2.0 },
+    oilPerStep: 0.4,
+    style: 0.6, braid: 0.16, rooms: 3,
+    keys: 2, cracks: 4, pools: 2, flasks: 5,
+    tools: { pick: 3, flare: 2, echo: 4 },
+    blot: true,
+  },
+]);
+
+export const DEPTH_COUNT = DEPTHS.length;
+
+/** Seconds a depth should take for its time star: a brisk walk along the par route, plus thinking time. */
+export function parSeconds(parSteps, depthIndex) {
+  return Math.round(parSteps * 0.2 + 12 + depthIndex * 4);
+}

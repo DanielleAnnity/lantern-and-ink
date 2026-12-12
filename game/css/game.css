@@ -1,0 +1,25 @@
+/* The page is only a dark stage for the canvas, which main.js scales to fit the window. */
+html,
+body {
+  margin: 0;
+  height: 100%;
+  background: #05070d;
+  overflow: hidden;
+}
+
+#stage {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100vw;
+  height: 100vh;
+}
+
+#game {
+  display: block;
+  background: #05070d;
+  box-shadow: 0 0 60px rgba(255, 176, 74, 0.08);
+  outline: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
