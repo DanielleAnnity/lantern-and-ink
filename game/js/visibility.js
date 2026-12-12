@@ -39,9 +39,11 @@ function lineOfSight(level, ox, oy, tx, ty) {
 
 /**
  * Recompute `level.lit` (brightness 0..1 per tile) around the player at (px, py), and ink what is
- * lit into `level.seen` and `level.mapped`. Returns how many tiles were inked for the first time.
+ * lit into `level.seen` and `level.mapped`. A flare burns high above the walls, so with `overWalls`
+ * every hall within reach is lit, not only those in the lantern's line of sight. Returns how many
+ * tiles were inked for the first time.
  */
-export function updateVisibility(level, px, py, radius) {
+export function updateVisibility(level, px, py, radius, overWalls = false) {
   const { w, h, tiles } = level;
   if (!level.lit) level.lit = new Float32Array(tiles.length);
   level.lit.fill(0);
@@ -60,7 +62,7 @@ export function updateVisibility(level, px, py, radius) {
       const index = y * w + x;
       if (isOpaque(tiles[index])) continue;
       const b = brightness(x, y);
-      if (b > 0 && lineOfSight(level, px, py, x, y)) level.lit[index] = b;
+      if (b > 0 && (overWalls || lineOfSight(level, px, py, x, y))) level.lit[index] = b;
     }
   }
   // Walls (and gates, and cracked stone) catch the light of any lit floor beside them.

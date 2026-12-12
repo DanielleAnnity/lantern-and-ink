@@ -96,7 +96,7 @@ export function startDepth(game, index) {
 export function refreshLight(game) {
   const { level, player } = game;
   game.lightRadius = lanternRadius(level.depth, player.oil, game.flare);
-  const fresh = updateVisibility(level, player.x, player.y, game.lightRadius);
+  const fresh = updateVisibility(level, player.x, player.y, game.lightRadius, game.flare > 0);
   if (fresh > 0) emit(game, 'inked', { tiles: fresh });
   return fresh;
 }

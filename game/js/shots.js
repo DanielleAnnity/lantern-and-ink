@@ -83,7 +83,7 @@ export function autopilot(game, memory) {
       });
       if (!frontier) continue;
       // Like a player with a compass: nearer is better, and toward the beacon a little better still.
-      const score = field.dist[index] + 0.35 * (Math.abs(x - level.exit.x) + Math.abs(y - level.exit.y));
+      const score = field.dist[index] + (memory.compass ?? 0.35) * (Math.abs(x - level.exit.x) + Math.abs(y - level.exit.y));
       if (score < best) {
         best = score;
         target = index;
@@ -175,11 +175,18 @@ export function stageShot(name, game, particles, records) {
     game.toasts = [];
     return;
   }
-  // The cover: deep in a depth, the beacon in sight, the map half inked.
+  // The cover: the Blot's Den on a run where the player found a good line. A flare has just been lit
+  // and drives the Blot back into the light, the beacon stands in sight, and the map is half inked.
+  startRun(game, 1129);
   descendTo(game, kit, 6);
   playFor(game, kit, 600, (g) => {
-    const exitIndex = g.level.exit.y * g.level.w + g.level.exit.x;
-    const d = Math.abs(g.player.x - g.level.exit.x) + Math.abs(g.player.y - g.level.exit.y);
-    return g.level.seen[exitIndex] === 1 && d <= 9 && g.player.progress >= 1;
+    const { level, player, blot } = g;
+    if (player.progress < 1 || g.flare <= 0 || g.flare > 5 || !blot || !blot.awake) return false;
+    const b = blotDrawPosition(blot);
+    const near = Math.hypot(b.x - player.x, b.y - player.y);
+    const blotLit = level.lit[Math.round(b.y) * level.w + Math.round(b.x)] > 0;
+    const exitIndex = level.exit.y * level.w + level.exit.x;
+    const beaconInView = level.seen[exitIndex] === 1 && Math.abs(level.exit.x - player.x) <= 9 && Math.abs(level.exit.y - player.y) <= 7;
+    return blotLit && near >= 2 && near <= 5 && beaconInView;
   });
 }

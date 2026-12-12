@@ -234,21 +234,54 @@ function drawObjects(ctx, game, proj, x0, y0, x1, y1) {
 function drawSmudges(ctx, game, proj, x0, y0, x1, y1) {
   const { level, time } = game;
   const s = TILE_PX;
-  ctx.save();
+  const spots = [];
   for (let y = y0; y <= y1; y += 1) {
     for (let x = x0; x <= x1; x += 1) {
       const index = y * level.w + x;
-      if (level.mapped[index] !== MAP_SMUDGED || level.seen[index]) continue;
-      const h = tileHash(x, y);
+      if (level.mapped[index] === MAP_SMUDGED && !level.seen[index]) spots.push({ x, y, h: tileHash(x, y) });
+    }
+  }
+  if (spots.length === 0) return;
+  // Every smudged tile adds a wobbling lobe to one path, so neighbouring lobes run together into a
+  // single spill of ink (one fill, so overlaps never darken twice).
+  const spill = (grow) => {
+    ctx.beginPath();
+    for (const { x, y, h } of spots) {
       const cx = proj.ox + (x + 0.5) * s;
       const cy = proj.oy + (y + 0.5) * s;
-      ctx.fillStyle = 'rgba(26, 12, 40, 0.9)';
+      const r = s * (0.64 + h * 0.14) + grow;
+      for (let k = 0; k <= 12; k += 1) {
+        const a = (k / 12) * Math.PI * 2;
+        const wobble = 1 + 0.13 * Math.sin(a * 3 + h * 20) + 0.05 * Math.sin(a * 5 + time * 1.4 + h * 7);
+        const px = cx + Math.cos(a) * r * wobble;
+        const py = cy + Math.sin(a) * r * wobble;
+        if (k === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.closePath();
+    }
+  };
+  ctx.save();
+  spill(s * 0.16);
+  ctx.fillStyle = 'rgba(110, 36, 130, 0.30)';
+  ctx.fill();
+  spill(0);
+  ctx.fillStyle = '#0c0614';
+  ctx.fill();
+  // A wet sheen on some of the ink, and a drip running down from the lowest lobes.
+  for (const { x, y, h } of spots) {
+    const cx = proj.ox + (x + 0.5) * s;
+    const cy = proj.oy + (y + 0.5) * s;
+    if (h < 0.45) {
+      ctx.fillStyle = `rgba(210, 170, 255, ${0.13 + 0.05 * Math.sin(time * 1.7 + h * 11)})`;
       ctx.beginPath();
-      ctx.arc(cx, cy, s * (0.62 + h * 0.2), 0, Math.PI * 2);
+      ctx.ellipse(cx - s * 0.16, cy - s * 0.2, s * 0.17, s * 0.06, -0.45, 0, Math.PI * 2);
       ctx.fill();
-      ctx.fillStyle = 'rgba(120, 50, 130, 0.22)';
+    }
+    if (h > 0.8 && level.mapped[(y + 1) * level.w + x] !== MAP_SMUDGED) {
+      ctx.fillStyle = '#0c0614';
       ctx.beginPath();
-      ctx.arc(cx - s * 0.15, cy - s * 0.18, s * (0.18 + 0.04 * Math.sin(time * 2 + h * 9)), 0, Math.PI * 2);
+      ctx.ellipse(cx + s * (h - 0.9), cy + s * 0.7, s * 0.07, s * 0.2, 0, 0, Math.PI * 2);
       ctx.fill();
     }
   }
@@ -286,21 +319,57 @@ function drawShading(ctx, level, proj, x0, y0, x1, y1) {
 }
 
 function drawLanternGlow(ctx, game, proj) {
+  const { level } = game;
+  const s = TILE_PX;
   const pos = playerDrawPosition(game.player);
   const p = proj.toScreen(pos.x + 0.5, pos.y + 0.5);
   const flicker = 1 + Math.sin(game.time * 13) * 0.025 + Math.sin(game.time * 5.1) * 0.02;
-  const r = game.lightRadius * TILE_PX * flicker;
+  const r = game.lightRadius * s * flicker;
   ctx.save();
+  // The light falls only where the lantern reaches: clip to the lit tiles (in the same shapes the
+  // shading uses, raised wall tops included), so it stops at stone and never hazes the dark.
+  const solid = (t) => t === TILE.WALL || t === TILE.CRACKED;
+  const reach = Math.ceil(game.lightRadius) + 1;
+  ctx.beginPath();
+  for (let y = Math.max(0, game.player.y - reach); y <= Math.min(level.h - 1, game.player.y + reach); y += 1) {
+    for (let x = Math.max(0, game.player.x - reach); x <= Math.min(level.w - 1, game.player.x + reach); x += 1) {
+      const index = y * level.w + x;
+      if (!(level.lit[index] > 0)) continue;
+      const wall = solid(level.tiles[index]);
+      const belowSolid = y + 1 >= level.h || solid(level.tiles[index + level.w]);
+      const top = proj.oy + y * s - (wall ? s * 0.3 : 0);
+      const height = wall ? (belowSolid ? s : s * 1.3) : belowSolid ? s * 0.7 : s;
+      ctx.rect(proj.ox + x * s, top, s, height);
+    }
+  }
+  ctx.clip();
+  // First the stone takes the lantern's colour (overlay keeps its texture, warms and lifts it)...
+  ctx.globalCompositeOperation = 'overlay';
+  const tint = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, r);
+  tint.addColorStop(0, withAlpha(PALETTE.lantern, 0.8));
+  tint.addColorStop(0.6, withAlpha(PALETTE.lantern, 0.45));
+  tint.addColorStop(1, withAlpha(PALETTE.lantern, 0.1));
+  ctx.fillStyle = tint;
+  ctx.fillRect(p.x - r, p.y - r, r * 2, r * 2);
+  // ...then the light itself, brightest at the flame.
   ctx.globalCompositeOperation = 'lighter';
   const warm = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, r);
-  const strength = game.flare > 0 ? 0.34 : 0.27;
-  warm.addColorStop(0, withAlpha(PALETTE.lantern, strength));
-  warm.addColorStop(0.5, withAlpha(PALETTE.lantern, strength * 0.4));
+  const strength = game.flare > 0 ? 0.34 : 0.3;
+  warm.addColorStop(0, withAlpha(PALETTE.lanternCore, strength));
+  warm.addColorStop(0.2, withAlpha(PALETTE.lantern, strength * 0.7));
+  warm.addColorStop(0.6, withAlpha(PALETTE.lantern, strength * 0.25));
   warm.addColorStop(1, withAlpha(PALETTE.lantern, 0));
   ctx.fillStyle = warm;
-  ctx.beginPath();
-  ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
-  ctx.fill();
+  ctx.fillRect(p.x - r, p.y - r, r * 2, r * 2);
+  ctx.restore();
+  // The flame's own halo is not stopped by anything.
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  const halo = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, s * 1.4);
+  halo.addColorStop(0, withAlpha(PALETTE.lanternCore, 0.32));
+  halo.addColorStop(1, withAlpha(PALETTE.lantern, 0));
+  ctx.fillStyle = halo;
+  ctx.fillRect(p.x - s * 1.4, p.y - s * 1.4, s * 2.8, s * 2.8);
   ctx.restore();
 }
 
@@ -357,7 +426,7 @@ function drawActors(ctx, game, proj) {
     const lit = level.lit[tileIndex] > 0;
     const distance = Math.hypot(b.x - pos.x, b.y - pos.y);
     const p = proj.toScreen(b.x + 0.5, b.y + 0.5);
-    if (lit) drawBlot(ctx, p.x, p.y, TILE_PX, game.time, pos.x - b.x, pos.y - b.y, 1, blot.stun > 0);
+    if (lit) drawBlot(ctx, p.x, p.y, TILE_PX * 1.25, game.time, pos.x - b.x, pos.y - b.y, 1, blot.stun > 0);
     else if (distance < 9) drawBlotEyes(ctx, p.x, p.y, game.time, Math.max(0.25, 1 - distance / 9));
   }
   const p = proj.toScreen(pos.x + 0.5, pos.y + 0.5);

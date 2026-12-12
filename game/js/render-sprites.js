@@ -81,58 +81,90 @@ export function drawBlot(ctx, cx, cy, s, time, lookX, lookY, alpha = 1, stunned 
   ctx.save();
   ctx.globalAlpha = alpha;
   const pulse = 1 + Math.sin(time * 3.1) * 0.06;
-  // Drips beneath.
-  ctx.fillStyle = PALETTE.blot;
-  for (let i = 0; i < 5; i += 1) {
-    const a = (i / 5) * Math.PI + Math.PI * 0.1;
-    const len = s * (0.18 + 0.12 * Math.sin(time * 2.3 + i * 1.7));
-    const x = cx + Math.cos(a) * s * 0.3;
-    const y = cy + Math.sin(a) * s * 0.2;
-    ctx.beginPath();
-    ctx.ellipse(x, y + len * 0.5, s * 0.06, len, 0, 0, Math.PI * 2);
-    ctx.fill();
-  }
-  // Body: overlapping wobbling lobes.
-  const glow = ctx.createRadialGradient(cx, cy, s * 0.1, cx, cy, s * 0.75);
-  glow.addColorStop(0, 'rgba(255, 79, 154, 0.18)');
-  glow.addColorStop(1, 'rgba(255, 79, 154, 0)');
-  ctx.fillStyle = glow;
+  // Dazzled by a flare it squints and pales, but never loses its colour.
+  const eyeColor = stunned ? '#ff9cc8' : PALETTE.blotEye;
+  // A cold magenta aura, so the thing reads even against dark stone.
+  const aura = ctx.createRadialGradient(cx, cy, s * 0.2, cx, cy, s * 1.05);
+  aura.addColorStop(0, withAlpha(eyeColor, stunned ? 0.22 : 0.32));
+  aura.addColorStop(1, withAlpha(eyeColor, 0));
+  ctx.fillStyle = aura;
   ctx.beginPath();
-  ctx.arc(cx, cy, s * 0.75, 0, Math.PI * 2);
+  ctx.arc(cx, cy, s * 1.05, 0, Math.PI * 2);
   ctx.fill();
+  // Tendrils reaching out across the floor, each a tapering wave.
   ctx.fillStyle = PALETTE.blot;
   for (let i = 0; i < 7; i += 1) {
-    const a = (i / 7) * Math.PI * 2 + time * 0.7;
-    const r = s * (0.2 + 0.05 * Math.sin(time * 4 + i * 2.1)) * pulse;
+    const a = (i / 7) * Math.PI * 2 + Math.sin(time * 0.9 + i) * 0.25;
+    const reach = s * (0.62 + 0.16 * Math.sin(time * 2.6 + i * 1.9)) * (stunned ? 0.7 : 1);
+    const bend = Math.sin(time * 3.4 + i * 2.3) * 0.35;
+    const nx = -Math.sin(a);
+    const ny = Math.cos(a);
+    const base = s * 0.1;
+    const tipX = cx + Math.cos(a) * reach + nx * bend * s * 0.2;
+    const tipY = cy + Math.sin(a) * reach + ny * bend * s * 0.2;
+    const midX = cx + Math.cos(a) * reach * 0.55 - nx * bend * s * 0.18;
+    const midY = cy + Math.sin(a) * reach * 0.55 - ny * bend * s * 0.18;
     ctx.beginPath();
-    ctx.arc(cx + Math.cos(a) * s * 0.16, cy + Math.sin(a) * s * 0.13, r, 0, Math.PI * 2);
+    ctx.moveTo(cx + nx * base, cy + ny * base);
+    ctx.quadraticCurveTo(midX + nx * base * 0.5, midY + ny * base * 0.5, tipX, tipY);
+    ctx.quadraticCurveTo(midX - nx * base * 0.5, midY - ny * base * 0.5, cx - nx * base, cy - ny * base);
+    ctx.closePath();
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(tipX, tipY, s * 0.035, 0, Math.PI * 2);
     ctx.fill();
   }
-  ctx.strokeStyle = 'rgba(160, 60, 140, 0.55)';
-  ctx.lineWidth = Math.max(1, s * 0.025);
+  // The body: one wobbling outline, darker at the heart, with a violet rim.
+  const radius = s * 0.4 * pulse;
   ctx.beginPath();
-  ctx.arc(cx, cy, s * 0.3 * pulse, Math.PI * 1.1, Math.PI * 1.7);
+  for (let k = 0; k <= 28; k += 1) {
+    const a = (k / 28) * Math.PI * 2;
+    const r = radius * (1 + 0.1 * Math.sin(a * 4 + time * 3) + 0.06 * Math.sin(a * 7 - time * 4.3));
+    const x = cx + Math.cos(a) * r;
+    const y = cy + Math.sin(a) * r * 0.92;
+    if (k === 0) ctx.moveTo(x, y);
+    else ctx.lineTo(x, y);
+  }
+  ctx.closePath();
+  const body = ctx.createRadialGradient(cx - s * 0.1, cy - s * 0.14, s * 0.02, cx, cy, radius * 1.1);
+  body.addColorStop(0, '#3a1d52');
+  body.addColorStop(0.6, '#1a0c2a');
+  body.addColorStop(1, PALETTE.blot);
+  ctx.fillStyle = body;
+  ctx.fill();
+  ctx.strokeStyle = withAlpha(eyeColor, stunned ? 0.25 : 0.55);
+  ctx.lineWidth = Math.max(1, s * 0.035);
   ctx.stroke();
-  // Eyes that track you.
+  // A wet highlight.
+  ctx.fillStyle = 'rgba(230, 200, 255, 0.28)';
+  ctx.beginPath();
+  ctx.ellipse(cx - s * 0.14, cy - s * 0.2, s * 0.12, s * 0.045, -0.5, 0, Math.PI * 2);
+  ctx.fill();
+  // Slanted eyes that track you, and a thin grin.
   const len = Math.hypot(lookX, lookY) || 1;
-  const ex = (lookX / len) * s * 0.05;
+  const ex = (lookX / len) * s * 0.06;
   const ey = (lookY / len) * s * 0.05;
-  const eyeColor = stunned ? '#9a9ab0' : PALETTE.blotEye;
   for (const side of [-1, 1]) {
-    const x = cx + side * s * 0.1 + ex;
-    const y = cy - s * 0.04 + ey;
-    const eyeGlow = ctx.createRadialGradient(x, y, 0, x, y, s * 0.12);
-    eyeGlow.addColorStop(0, withAlpha(eyeColor, 0.9));
+    const x = cx + side * s * 0.13 + ex;
+    const y = cy - s * 0.05 + ey;
+    const eyeGlow = ctx.createRadialGradient(x, y, 0, x, y, s * 0.2);
+    eyeGlow.addColorStop(0, withAlpha(eyeColor, 0.95));
     eyeGlow.addColorStop(1, withAlpha(eyeColor, 0));
     ctx.fillStyle = eyeGlow;
     ctx.beginPath();
-    ctx.arc(x, y, s * 0.12, 0, Math.PI * 2);
+    ctx.arc(x, y, s * 0.2, 0, Math.PI * 2);
     ctx.fill();
     ctx.fillStyle = '#fff0f6';
     ctx.beginPath();
-    ctx.ellipse(x, y, s * 0.04, stunned ? s * 0.012 : s * 0.05, 0, 0, Math.PI * 2);
+    ctx.ellipse(x, y, s * 0.075, stunned ? s * 0.016 : s * 0.045, side * 0.45, 0, Math.PI * 2);
     ctx.fill();
   }
+  ctx.strokeStyle = withAlpha(eyeColor, stunned ? 0.35 : 0.8);
+  ctx.lineWidth = Math.max(1, s * 0.03);
+  ctx.beginPath();
+  ctx.moveTo(cx - s * 0.13 + ex, cy + s * 0.12 + ey);
+  ctx.quadraticCurveTo(cx + ex, cy + s * (stunned ? 0.12 : 0.2) + ey, cx + s * 0.13 + ex, cy + s * 0.12 + ey);
+  ctx.stroke();
   ctx.restore();
 }
 

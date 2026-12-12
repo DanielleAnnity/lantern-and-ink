@@ -13,7 +13,8 @@ depth is timed and counted against its par route, and earns up to three stars.
   (an ink creature that hunts you and smudges your map), and finally all of them at once.
 - **A wrong turn costs something:** oil burns per step and the light shrinks with it; an empty
   lantern or the Blot's touch costs time and throws you back to your last chalk mark.
-- **Tools that change the route:** pick (Q), flare (F), echo (E), chalk (C or right-click).
+- **Tools that change the route:** pick (Q), flare (F: it burns above the walls and lights every
+  hall within reach, and drives the Blot off), echo (E), chalk (C or right-click).
 - **Keyboard and mouse:** arrows/WASD to walk, click any tile you have seen to walk there, M for
   the full map (the clock keeps running), P to pause.
 - Seeded mazes (the same seed is the same descent), synthesised sound, best times kept locally.
