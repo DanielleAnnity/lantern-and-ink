@@ -6,7 +6,7 @@ import { FONT, PALETTE, withAlpha } from './palette.js';
 import { SCREEN_SIZE, VIEW } from './layout.js';
 import { formatTime, runTitle } from './run-clock.js';
 import { TOOL_INFO, TOOL_ORDER } from './tools.js';
-import { drawFlame, drawStar, drawToolIcon } from './render-sprites.js';
+import { drawBeacon, drawBeaconBeam, drawFlame, drawStar, drawToolIcon } from './render-sprites.js';
 import { drawInkMap, drawParchment } from './render-map.js';
 import { roundRect } from './render-world.js';
 import { wrapText } from './render-hud.js';
@@ -116,26 +116,59 @@ export function drawTitle(ctx, game, backdrop, records) {
   ctx.restore();
 }
 
-/** A dim, slowly drifting maze behind the title, with a lantern wandering its halls. */
+/**
+ * Behind the title: a maze of raised stone drifting slowly left (two copies side by side, so the loop
+ * never jumps), warmed by the lantern behind the logo and cooling into the dark, with the teal exit
+ * beacon burning in the halls ahead.
+ */
 function drawTitleMaze(ctx, level, time) {
-  const s = 22;
-  const ox = -40 - ((time * 6) % (s * 2));
-  const oy = -20;
+  const { width, height } = SCREEN_SIZE;
+  const s = 31;
+  const span = level.w * s;
+  const ox = -((time * 6) % span);
+  const oy = -12;
+  const lift = 7;
   ctx.save();
   for (let y = 0; y < level.h; y += 1) {
-    for (let x = 0; x < level.w; x += 1) {
-      const t = level.tiles[y * level.w + x];
-      ctx.fillStyle = t === 0 ? '#1a2033' : '#0c101d';
-      ctx.fillRect(ox + x * s, oy + y * s, s, s);
-      ctx.fillRect(ox + (x + level.w) * s, oy + y * s, s, s);
+    for (let copy = 0; copy < 2; copy += 1) {
+      for (let x = 0; x < level.w; x += 1) {
+        const px = ox + copy * span + x * s;
+        if (px > width || px + s < 0) continue;
+        const py = oy + y * s;
+        const wall = level.tiles[y * level.w + x] === 0;
+        if (!wall) {
+          ctx.fillStyle = (x + y) % 2 ? '#121827' : '#141b2c';
+          ctx.fillRect(px, py, s, s);
+          continue;
+        }
+        const openBelow = y + 1 < level.h && level.tiles[(y + 1) * level.w + x] !== 0;
+        if (openBelow) {
+          ctx.fillStyle = '#1a2033';
+          ctx.fillRect(px, py + s - lift, s, lift);
+        }
+        ctx.fillStyle = '#323c5a';
+        ctx.fillRect(px, py - lift, s, s);
+      }
     }
   }
-  const fade = ctx.createLinearGradient(0, 0, SCREEN_SIZE.width, 0);
-  fade.addColorStop(0, 'rgba(5, 7, 13, 0.55)');
-  fade.addColorStop(0.55, 'rgba(5, 7, 13, 0.82)');
-  fade.addColorStop(1, 'rgba(5, 7, 13, 0.92)');
+  // The lantern's warmth on the stone behind the logo.
+  ctx.globalCompositeOperation = 'overlay';
+  const warm = ctx.createRadialGradient(330, 300, 10, 330, 300, 560);
+  warm.addColorStop(0, withAlpha(PALETTE.lantern, 0.7));
+  warm.addColorStop(1, withAlpha(PALETTE.lantern, 0));
+  ctx.fillStyle = warm;
+  ctx.fillRect(0, 0, width, height);
+  ctx.globalCompositeOperation = 'source-over';
+  const fade = ctx.createLinearGradient(0, 0, width, 0);
+  fade.addColorStop(0, 'rgba(5, 7, 13, 0.3)');
+  fade.addColorStop(0.5, 'rgba(5, 7, 13, 0.5)');
+  fade.addColorStop(0.64, 'rgba(5, 7, 13, 0.8)');
+  fade.addColorStop(1, 'rgba(5, 7, 13, 0.9)');
   ctx.fillStyle = fade;
-  ctx.fillRect(0, 0, SCREEN_SIZE.width, SCREEN_SIZE.height);
+  ctx.fillRect(0, 0, width, height);
+  // The way out, waiting.
+  drawBeaconBeam(ctx, 742, 586, 34, time, 1);
+  drawBeacon(ctx, 742, 586, 34, time);
   ctx.restore();
 }
 
