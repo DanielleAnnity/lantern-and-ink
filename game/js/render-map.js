@@ -283,7 +283,7 @@ function drawLegend(ctx, x, y) {
   const entries = [
     ['you', PALETTE.route, 'dot'],
     ['your route', PALETTE.route, 'dash'],
-    ['beacon', PALETTE.exitDeep, 'star'],
+    ['exit', PALETTE.exitDeep, 'star'],
     ['dead end', '#9b2d24', 'cross'],
     ['key', '#c9921d', 'diamond'],
     ['oil', PALETTE.oil, 'dot'],
@@ -311,7 +311,7 @@ function drawLegend(ctx, x, y) {
       ctx.stroke();
       ctx.setLineDash([]);
     } else if (shape === 'star') {
-      drawStar(ctx, cx + 7, y - 5, 8, true);
+      drawStar(ctx, cx + 7, y - 5, 9, true, color);
     } else if (shape === 'cross') {
       ctx.beginPath();
       ctx.moveTo(cx + 1, y - 11);

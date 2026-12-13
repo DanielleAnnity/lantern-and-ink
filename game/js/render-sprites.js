@@ -424,7 +424,8 @@ export function drawToolIcon(ctx, name, cx, cy, s, color) {
   ctx.restore();
 }
 
-export function drawStar(ctx, cx, cy, r, filled) {
+/** A five-point star: a rating star (gold, or empty), or with `color` a map marker such as the exit. */
+export function drawStar(ctx, cx, cy, r, filled, color = null) {
   ctx.save();
   ctx.beginPath();
   for (let i = 0; i < 10; i += 1) {
@@ -433,9 +434,9 @@ export function drawStar(ctx, cx, cy, r, filled) {
     ctx.lineTo(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr);
   }
   ctx.closePath();
-  ctx.fillStyle = filled ? PALETTE.star : PALETTE.starEmpty;
+  ctx.fillStyle = color ?? (filled ? PALETTE.star : PALETTE.starEmpty);
   ctx.fill();
-  if (filled) {
+  if (filled && !color) {
     ctx.strokeStyle = '#a8741a';
     ctx.lineWidth = Math.max(1, r * 0.08);
     ctx.stroke();
