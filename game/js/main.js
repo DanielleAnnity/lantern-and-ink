@@ -232,7 +232,7 @@ function frame(now) {
 if (shot) {
   // A screenshot scene: play the real game forward to the named moment, then hold that frame.
   shownRecords = { depths: {}, bestRun: null, runs: 0, ephemeral: true };
-  stageShot(shot, game, particles, shownRecords);
+  stageShot(shot, game, particles, shownRecords, Number(params.get('seed')) || 0);
   if (game.level) {
     game.camera.ready = false;
     updateCamera(game, 0);

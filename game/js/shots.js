@@ -11,6 +11,7 @@ import { dropChalk, lightFlare, sendEcho, swingPick } from './tools.js';
 import { handleEvents } from './feedback.js';
 import { updateParticles } from './particles.js';
 import { blotDrawPosition } from './blot.js';
+import { TILE_PX, VIEW } from './layout.js';
 
 const DT = 1 / 60;
 
@@ -139,10 +140,10 @@ function descendTo(game, kit, depthIndex) {
 }
 
 /**
- * Stage scene `name` on `game` with the shared `particles` and `records`. Returns what main.js
- * should show: the screen is already set on the game.
+ * Stage scene `name` on `game` with the shared `particles` and `records` (and, for the cover, any
+ * run `seed`, as ?shot=play&seed=N). Returns what main.js should show: the screen is already set.
  */
-export function stageShot(name, game, particles, records) {
+export function stageShot(name, game, particles, records, seed = 0) {
   const kit = { memory: newMemory(), context: { audio: silent, particles, records } };
   // Seed 81 is a descent that ends well: the Heart of Ink cleared with all three stars.
   startRun(game, name === 'map' ? 2718 : 81);
@@ -175,18 +176,41 @@ export function stageShot(name, game, particles, records) {
     game.toasts = [];
     return;
   }
-  // The cover: the Blot's Den on a run where the player found a good line. A flare has just been lit
-  // and drives the Blot back into the light, the beacon stands in sight, and the map is half inked.
-  startRun(game, 1129);
-  descendTo(game, kit, 6);
-  playFor(game, kit, 600, (g) => {
-    const { level, player, blot } = g;
-    if (player.progress < 1 || g.flare <= 0 || g.flare > 5 || !blot || !blot.awake) return false;
-    const b = blotDrawPosition(blot);
-    const near = Math.hypot(b.x - player.x, b.y - player.y);
-    const blotLit = level.lit[Math.round(b.y) * level.w + Math.round(b.x)] > 0;
-    const exitIndex = level.exit.y * level.w + level.exit.x;
-    const beaconInView = level.seen[exitIndex] === 1 && Math.abs(level.exit.x - player.x) <= 9 && Math.abs(level.exit.y - player.y) <= 7;
-    return blotLit && near >= 2 && near <= 5 && beaconInView;
-  });
+  // The cover: the Heart of Ink, where everything meets, on a run that has kept to its par. The
+  // first moment a flare drives the Blot back into the light with the exit in sight and the depth's
+  // pools, gates, cracked stone and items on screen together.
+  startRun(game, seed || 116);
+  descendTo(game, kit, 7);
+  playFor(game, kit, 600, coverMoment);
+}
+
+/** Whether tile (x, y) falls inside the maze view, the camera snapped to the player. */
+function inView(level, player, x, y, marginX, marginY) {
+  const cols = VIEW.w / TILE_PX;
+  const rows = VIEW.h / TILE_PX;
+  const centre = (p, size, span) => (size <= span ? size / 2 : Math.max(span / 2, Math.min(size - span / 2, p + 0.5)));
+  const cx = centre(player.x, level.w, cols);
+  const cy = centre(player.y, level.h, rows);
+  return Math.abs(x + 0.5 - cx) < cols / 2 - marginX && Math.abs(y + 0.5 - cy) < rows / 2 - marginY;
+}
+
+/** The cover's moment: the flare, the Blot, the exit, the star budget kept, and four kinds of feature in view. */
+function coverMoment(g) {
+  const { level, player, blot } = g;
+  if (player.progress < 1 || g.flare <= 0 || g.flare > 5.2 || !blot || !blot.awake) return false;
+  if (player.steps > Math.round(level.par * 1.35)) return false;
+  const b = blotDrawPosition(blot);
+  const near = Math.hypot(b.x - player.x, b.y - player.y);
+  if (near < 1.5 || near > 6 || !(level.lit[Math.round(b.y) * level.w + Math.round(b.x)] > 0)) return false;
+  if (!level.seen[level.exit.y * level.w + level.exit.x] || !inView(level, player, level.exit.x, level.exit.y, 1, 2)) return false;
+  const kinds = new Set();
+  const shown = (i) => level.seen[i] && inView(level, player, i % level.w, Math.floor(i / level.w), 0.5, 0.5);
+  for (const [i] of level.pools) if (shown(i)) kinds.add('pool');
+  for (const [i, item] of level.items) if (!item.taken && shown(i)) kinds.add(item.kind);
+  for (let i = 0; i < level.tiles.length; i += 1) {
+    const tile = level.tiles[i];
+    if ((tile === TILE.GATE_BRASS || tile === TILE.GATE_JADE) && shown(i)) kinds.add('gate');
+    if (tile === TILE.CRACKED && shown(i)) kinds.add('crack');
+  }
+  return kinds.size >= 4;
 }
