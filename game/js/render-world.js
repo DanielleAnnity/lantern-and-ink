@@ -101,6 +101,7 @@ export function drawWorld(ctx, game, particles) {
   drawParticles(ctx, particles, proj.toScreen, s);
   drawHoverRoute(ctx, game, proj);
   drawVignette(ctx, game);
+  drawExitLabel(ctx, game, proj);
   drawCompass(ctx, game, proj);
   drawToasts(ctx, game);
   if (game.fade > 0) {
@@ -390,6 +391,35 @@ function drawBeaconColumn(ctx, game, proj) {
   }
 }
 
+/** Once you have seen the beacon, a tag over it says plainly what it is: the way out. */
+function drawExitLabel(ctx, game, proj) {
+  const { level } = game;
+  if (!level.seen[level.exit.y * level.w + level.exit.x] || game.screen === 'exiting') return;
+  const p = proj.toScreen(level.exit.x + 0.5, level.exit.y + 0.5);
+  if (p.x < VIEW.x + 30 || p.x > VIEW.x + VIEW.w - 30 || p.y < VIEW.y + 60 || p.y > VIEW.y + VIEW.h) return;
+  const bob = Math.sin(game.time * 3) * 2;
+  const y = p.y - TILE_PX * 1.05 + bob;
+  ctx.save();
+  ctx.font = `800 14px ${FONT.ui}`;
+  ctx.textAlign = 'center';
+  const w = ctx.measureText('EXIT').width + 22;
+  ctx.fillStyle = 'rgba(4, 24, 26, 0.88)';
+  roundRect(ctx, p.x - w / 2, y - 13, w, 24, 12);
+  ctx.fill();
+  ctx.strokeStyle = PALETTE.exit;
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+  ctx.fillStyle = PALETTE.exit;
+  ctx.beginPath();
+  ctx.moveTo(p.x - 5, y + 11);
+  ctx.lineTo(p.x + 5, y + 11);
+  ctx.lineTo(p.x, y + 17);
+  ctx.closePath();
+  ctx.fill();
+  ctx.fillText('EXIT', p.x, y + 4);
+  ctx.restore();
+}
+
 function drawEcho(ctx, game, proj) {
   const echo = game.echo;
   if (!echo) return;
@@ -530,7 +560,7 @@ function drawCompass(ctx, game, proj) {
   ctx.font = `bold 13px ${FONT.ui}`;
   ctx.fillStyle = PALETTE.exit;
   ctx.textAlign = 'center';
-  ctx.fillText(`BEACON ${dist}`, ax - Math.cos(angle) * 40, ay - Math.sin(angle) * 34 + 4);
+  ctx.fillText(`EXIT ${dist}`, ax - Math.cos(angle) * 40, ay - Math.sin(angle) * 34 + 4);
   ctx.restore();
 }
 

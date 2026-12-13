@@ -143,9 +143,9 @@ function descendTo(game, kit, depthIndex) {
  * should show: the screen is already set on the game.
  */
 export function stageShot(name, game, particles, records) {
-  const seed = 2718;
   const kit = { memory: newMemory(), context: { audio: silent, particles, records } };
-  startRun(game, seed);
+  // Seed 81 is a descent that ends well: the Heart of Ink cleared with all three stars.
+  startRun(game, name === 'map' ? 2718 : 81);
   if (name === 'title') {
     // A whole descent first, so the title shows the stars and best time it earned.
     descendTo(game, kit, 7);
@@ -158,7 +158,7 @@ export function stageShot(name, game, particles, records) {
     return;
   }
   if (name === 'cleared') {
-    descendTo(game, kit, 4);
+    descendTo(game, kit, 7);
     playFor(game, kit, 600);
     // Let the stars land.
     for (let t = 0; t < 2.4; t += DT) {
